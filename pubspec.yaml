@@ -10,3 +10,6 @@ workspace:
   - packages/sdb_sembast
   - packages/sdb_shim_web_worker_exp
   - packages/sembast_web_html_compat
+  - exp1/exp1_common
+  - exp1/exp1_app
+  - exp1/exp1_support

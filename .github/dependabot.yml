@@ -14,10 +14,6 @@ updates:
     schedule:
       interval: "monthly"
   - package-ecosystem: "pub"
-    directory: "packages/idb_shim_html_compat"
-    schedule:
-      interval: "monthly"
-  - package-ecosystem: "pub"
     directory: "packages/idb_shim_web_worker_exp"
     schedule:
       interval: "monthly"

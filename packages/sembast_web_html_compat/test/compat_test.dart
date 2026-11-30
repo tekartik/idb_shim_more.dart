@@ -1,12 +1,11 @@
-// ignore_for_file: deprecated_member_use
-
-import 'package:idb_shim_html_compat/idb_client_native_html.dart';
+import 'package:sembast_web_html_compat/sembast_web_html.dart';
 import 'package:test/test.dart';
 
 Future<void> main() async {
   test('compile on io', () {
+    // The library compiles everywhere, the factory is web (dart2js) only.
     try {
-      idbFactoryNativeHtml;
+      databaseFactoryWeb;
     } catch (e) {
       print(e);
     }

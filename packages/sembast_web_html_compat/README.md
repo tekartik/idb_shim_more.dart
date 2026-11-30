@@ -7,8 +7,8 @@ implementation is selected on `dart.library.html` instead of
 [sembast_web](https://pub.dev/packages/sembast_web), which also runs on wasm.
 
 The storage is the same as sembast_web's (the js_interop IndexedDB of
-`idb_shim`, same BroadcastChannel between tabs), not the `dart:html`
-IndexedDB of `idb_shim_html_compat` (see the skill to build that one).
+`idb_shim`, same BroadcastChannel between tabs). The `dart:html` IndexedDB
+factory, `idb_shim_html_compat`, is no longer supported and was removed.
 
 ## Getting started
 

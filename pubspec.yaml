@@ -5,7 +5,6 @@ environment:
 workspace:
   - packages/idb_playground
   - packages/idb_provider
-  - packages/idb_shim_html_compat
   - packages/idb_shim_web_worker_exp
   - packages/sdb_sembast
   - packages/sdb_shim_web_worker_exp

@@ -6,12 +6,18 @@ import 'package:tekartik_common_utils/hash_code_utils.dart';
 bool _keyPathEquals(Object? keyPath1, Object? keyPath2) =>
     const DeepCollectionEquality().equals(keyPath1, keyPath2);
 
+/// The name and version of a database.
 class ProviderDbMeta {
+  /// The database name.
   final String name;
+
+  /// The database version.
   final int version;
 
+  /// Creates the meta of database [name] at [version], 1 by default.
   ProviderDbMeta(this.name, [int? version]) : version = version ?? 1;
 
+  /// Returns a copy, [name] and [version] replaced when not null.
   ProviderDbMeta overrideMeta({String? name, int? version}) {
     name ??= this.name;
     version ??= this.version;
@@ -39,14 +45,18 @@ class ProviderDbMeta {
   String toString() => '$name($version)';
 }
 
+/// An opened idb database.
 class ProviderDb {
   Database? _database;
 
+  /// The idb database, null once closed.
   Database? get database => _database;
 
   //Provider _provider;
+  /// Wraps an opened idb database.
   ProviderDb(this._database);
 
+  /// Creates the store of [meta], during an upgrade only.
   ProviderStore createStore(ProviderStoreMeta meta) {
     final objectStore = database!.createObjectStore(
       meta.name,
@@ -67,36 +77,45 @@ class ProviderDb {
     return false;
   }
 
+  /// The names of the stores.
   Iterable<String> get storeNames {
     return database!.objectStoreNames;
   }
 
   ProviderDbMeta? _meta;
 
+  /// The name and version of the database.
   ProviderDbMeta? get meta {
     _meta ??= ProviderDbMeta(database!.name, database!.version);
 
     return _meta;
   }
 
+  /// The database version.
   int get version => meta!.version;
 
+  /// Closes the database.
   void close() {
     database!.close();
     _database = null;
   }
 
+  /// The factory that opened the database.
   IdbFactory get factory => _database!.factory;
 
   @override
   String toString() => '$_database';
 }
 
+/// A store row, without members.
 class StoreRow<K, V> {}
 
+/// The meta of the stores of a database.
 class ProviderStoresMeta {
+  /// The meta of each store.
   final Iterable<ProviderStoreMeta?> stores;
 
+  /// Creates the meta of [stores].
   ProviderStoresMeta(this.stores);
 
   @override
@@ -119,14 +138,20 @@ class ProviderStoresMeta {
   String toString() => '$stores';
 }
 
+/// The name, key path, key generation and indexes of a store.
 class ProviderStoreMeta {
+  /// The store name.
   final String name;
 
   /// The key path, a String or, read from an existing store, a list of String
   /// (composite key path).
   final Object? _keyPath;
+
+  /// Whether the store generates the keys.
   final bool autoIncrement;
 
+  /// Creates the meta of store [name]; no key generation and no index by
+  /// default.
   ProviderStoreMeta(
     String name, {
     String? keyPath,
@@ -141,12 +166,15 @@ class ProviderStoreMeta {
     List<ProviderIndexMeta?>? indecies,
   ) : autoIncrement = (autoIncrement == true),
       indecies = (indecies == null) ? [] : indecies;
+
+  /// The meta of the indexes.
   final List<ProviderIndexMeta?> indecies;
 
   /// The key path, throws for a composite key path (a list of String) read
   /// from an existing store.
   String? get keyPath => _keyPath as String?;
 
+  /// Returns a copy with [indecies] as indexes.
   ProviderStoreMeta overrideIndecies(List<ProviderIndexMeta> indecies) {
     return ProviderStoreMeta._(name, _keyPath, autoIncrement, indecies);
   }
@@ -185,9 +213,11 @@ class ProviderStoreMeta {
       '$name($_keyPath${autoIncrement ? ' auto' : ''}) $indecies';
 }
 
+/// Wraps an idb object store.
 class ProviderStore {
   ProviderStoreMeta? _meta;
 
+  /// The meta of the store and of its indexes, read once.
   ProviderStoreMeta? get meta {
     if (_meta == null) {
       final indecies = <ProviderIndexMeta?>[];
@@ -205,10 +235,13 @@ class ProviderStore {
     return _meta;
   }
 
+  /// The idb object store.
   final ObjectStore objectStore;
 
+  /// Wraps [objectStore].
   ProviderStore(this.objectStore);
 
+  /// Creates the index of [meta], during an upgrade only.
   ProviderIndex createIndex(ProviderIndexMeta meta) {
     final index = objectStore.createIndex(
       meta.name,
@@ -219,32 +252,50 @@ class ProviderStore {
     return ProviderIndex(index);
   }
 
+  /// Returns the number of records.
   Future<int> count() => objectStore.count();
 
+  /// Returns the index [name].
   ProviderIndex index(String name) {
     final index = objectStore.index(name);
     return ProviderIndex(index);
   }
 
+  /// Returns the value of [key], null if not found.
   Future<Object?> get(Object key) => objectStore.getObject(key);
 
+  /// Adds or replaces [value], completes with its key.
   Future put(Object value, [Object? key]) => objectStore.put(value, key);
 
+  /// Adds [value], completes with its key; fails if the key exists.
   Future add(Object value, [Object? key]) => objectStore.add(value, key);
 
+  /// Deletes the record of [key].
   Future delete(Object key) => objectStore.delete(key);
 
+  /// Deletes every record.
   Future clear() => objectStore.clear();
 
+  /// The names of the indexes.
   List<String> get indexNames => objectStore.indexNames;
 }
 
+/// The name, key path and flags of an index.
 class ProviderIndexMeta {
+  /// The index name.
   final String name;
+
+  /// The key path, a String or a list of String (composite).
   final Object keyPath;
+
+  /// Whether two records cannot share a key.
   final bool unique;
+
+  /// Whether an array key adds one entry per element.
   final bool multiEntry;
 
+  /// Creates the meta of index [name] on [keyPath], not [unique] nor
+  /// [multiEntry] by default.
   ProviderIndexMeta(this.name, this.keyPath, {bool? unique, bool? multiEntry})
     //
     : unique = (unique == true),
@@ -281,9 +332,11 @@ class ProviderIndexMeta {
       '$name $keyPath${unique ? 'unique' : ''}${multiEntry ? 'multi' : ''}';
 }
 
+/// Wraps an idb index.
 class ProviderIndex {
   ProviderIndexMeta? _meta;
 
+  /// The meta of the index, read once.
   ProviderIndexMeta? get meta {
     _meta ??= ProviderIndexMeta(
       index.name,
@@ -295,9 +348,12 @@ class ProviderIndex {
     return _meta;
   }
 
+  /// The idb index.
   final Index index;
 
+  /// Wraps [index].
   ProviderIndex(this.index);
 
+  /// Returns the number of records in the index.
   Future<int> count() => index.count();
 }

@@ -40,22 +40,30 @@ abstract class _BaseMapRow<K> extends _BaseRow<K, Map> {
   dynamic operator [](String key) => value![key];
 }
 
+/// A map row with a String key.
 class StringMapRow extends _BaseMapRow<String> {
+  /// Creates a row of a key and a map.
   StringMapRow.from(super.key, super.value) : super.from();
 }
 
+/// A map row with an int key.
 class IntMapRow extends _BaseMapRow<int> {
+  /// Creates a row of a key and a map.
   IntMapRow.from(super.key, super.value) : super.from();
 }
 
+/// Creates rows of type [T] from keys and values.
 // ignore: library_private_types_in_public_api
 abstract class ProviderRowFactory<T extends _BaseRow<K, V>, K, V> {
+  /// Creates a row of [key] and [value].
   T newRow(K key, V value);
 
+  /// Creates the row at the position of [cwv].
   T cursorWithValueRow(CursorWithValue cwv) =>
       newRow(cwv.primaryKey as K, cwv.value as V);
 }
 
+/// Creates [IntMapRow]s.
 class IntMapProviderRowFactory extends ProviderRowFactory<IntMapRow, int, Map> {
   @override
   IntMapRow newRow(int key, Map value) {
@@ -63,9 +71,11 @@ class IntMapProviderRowFactory extends ProviderRowFactory<IntMapRow, int, Map> {
   }
 }
 
+/// The [IntMapProviderRowFactory].
 final IntMapProviderRowFactory intMapProviderRawFactory =
     IntMapProviderRowFactory();
 
+/// Creates [StringMapRow]s.
 class StringMapProviderRowFactory
     extends ProviderRowFactory<StringMapRow, String, Map> {
   @override

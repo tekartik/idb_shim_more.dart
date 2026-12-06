@@ -8,6 +8,8 @@ export 'package:tekartik_idb_provider/src/provider/provider_meta.dart';
 export 'package:tekartik_idb_provider/src/provider/provider_row.dart';
 export 'package:tekartik_idb_provider/src/provider/provider_transaction.dart';
 
+/// A provider whose stores, added by [addStore] and [addStores], are created
+/// when the database is created or upgraded.
 class DynamicProvider extends Provider {
   final List<ProviderStoreMeta?> _storeMetas = [];
 
@@ -21,45 +23,56 @@ class DynamicProvider extends Provider {
     }
   }
 
-  // to call before ready
+  /// Adds a store to create on upgrade, to call before [ready].
   void addStore(ProviderStoreMeta? storeMeta) {
     _storeMetas.add(storeMeta);
   }
 
-  // to call before ready
+  /// Adds the stores of [storesMeta] to create on upgrade, to call before
+  /// [ready].
   void addStores(ProviderStoresMeta storesMeta) {
     for (final storeMeta in storesMeta.stores) {
       addStore(storeMeta);
     }
   }
 
+  /// Creates a provider on [idbFactory] without a database name and version:
+  /// [init] sets them.
   DynamicProvider.noMeta(IdbFactory? idbFactory) {
     _idbFactory = idbFactory;
   }
 
+  /// Creates a provider on [idbFactory] opening the database of [meta].
   DynamicProvider(IdbFactory? idbFactory, [ProviderDbMeta? meta]) {
     _idbFactory = idbFactory;
     _databaseMeta = meta;
   }
 }
 
+/// Opens an idb database and creates its transactions; a subclass creates the
+/// stores in [onUpdateDatabase].
 abstract class Provider {
   IdbFactory? _idbFactory;
   ProviderDb? _db;
   ProviderDbMeta? _databaseMeta;
 
+  /// The factory opening the database.
   IdbFactory? get idbFactory => _idbFactory;
 
+  /// The opened database, null before [ready] completes or after [close].
   ProviderDb? get db => _db;
 
+  /// Creates a provider; [init], [db] or [database] sets its database.
   Provider();
 
+  /// Creates a provider on the opened [idbDatabase].
   Provider.fromIdb(Database idbDatabase) {
     _setDatabase(idbDatabase);
     _databaseMeta = db!.meta;
   }
 
   //AppProvider(this.idbFactory);
+  /// Sets the factory, the name and the version of the database to open.
   void init(IdbFactory? idbFactory, String dbName, int dbVersion) {
     _idbFactory = idbFactory;
     _databaseMeta = ProviderDbMeta(dbName, dbVersion);
@@ -70,8 +83,8 @@ abstract class Provider {
     _db = ProviderDb(db);
   }
 
-  // must be set before being ready
-  // The provider take ownership of the database
+  /// Sets an opened database before [ready] is called: the provider takes
+  /// ownership of it. Null resets the provider.
   set db(ProviderDb? db) {
     if (db == null) {
       _db = null;
@@ -94,10 +107,11 @@ abstract class Provider {
     }
   }
 
+  /// The idb database of [db].
   Database? get database => db!.database;
 
-  // must be set before being ready
-  // The provider take ownership of the database
+  /// Sets an opened idb database before [ready] is called: the provider takes
+  /// ownership of it. Null resets the provider.
   set database(Database? db) {
     if (db == null) {
       _db = null;
@@ -122,6 +136,7 @@ abstract class Provider {
 
   // during onUpdateOnly
 
+  /// Closes the database; [ready] opens it again.
   void close() {
     if (db != null) {
       db!.close();
@@ -131,7 +146,7 @@ abstract class Provider {
     }
   }
 
-  // delete content
+  /// Deletes the records of every store, in one transaction.
   Future clear() {
     final storeNames = db!.database!.objectStoreNames.toList(growable: false);
     var globalTrans = ProviderTransactionList(this, storeNames, true);
@@ -145,10 +160,11 @@ abstract class Provider {
     });
   }
 
-  // check if database is still opened
+  /// Whether the database is neither opened nor being opened.
   bool get isClosed => (_db == null) && (_ready == null);
 
-  // to implement
+  /// Creates or upgrades the stores when the database version changes, [db] is
+  /// set.
   void onUpdateDatabase(VersionChangeEvent e);
 
   void _onUpdateDatabase(VersionChangeEvent e) {
@@ -158,6 +174,7 @@ abstract class Provider {
 
   Future<ProviderStoresMeta>? _storesMeta;
 
+  /// The meta of the stores of the opened database, read once.
   Future<ProviderStoresMeta>? get storesMeta {
     _storesMeta ??= Future.sync(() {
       final metas = <ProviderStoreMeta?>[];
@@ -206,6 +223,7 @@ abstract class Provider {
   //      }).asFuture(list);
   //    }
 
+  /// Closes then deletes the database.
   Future delete() {
     close();
     return idbFactory!.deleteDatabase(_databaseMeta!.name);
@@ -214,8 +232,11 @@ abstract class Provider {
   Future<Provider>? _ready;
   Completer<Provider>? _readyCompleter;
 
+  /// Whether the database is opened.
   bool get isReady => _readyCompleter != null && _readyCompleter!.isCompleted;
 
+  /// Opens the database on first access, completes with this provider once
+  /// opened.
   Future<Provider>? get ready {
     if (_ready == null) {
       _readyCompleter = Completer.sync();
@@ -249,7 +270,7 @@ abstract class Provider {
     return _ready;
   }
 
-  // default read-only
+  /// Returns a transaction on [storeName], read-only unless [readWrite].
   ProviderStoreTransaction storeTransaction(
     String storeName, [
     bool readWrite = false,
@@ -257,7 +278,8 @@ abstract class Provider {
     return ProviderStoreTransaction(this, storeName, readWrite);
   }
 
-  // default read-only
+  /// Returns a transaction on the index [indexName] of [storeName], read-only
+  /// unless [readWrite].
   ProviderIndexTransaction indexTransaction(
     String storeName,
     String indexName, [
@@ -266,6 +288,7 @@ abstract class Provider {
     return ProviderIndexTransaction(this, storeName, indexName, readWrite);
   }
 
+  /// Returns a transaction on [storeNames], read-only unless [readWrite].
   ProviderTransactionList transactionList(
     List<String> storeNames, [
     bool readWrite = false,
@@ -273,6 +296,7 @@ abstract class Provider {
     return ProviderTransactionList(this, storeNames, readWrite);
   }
 
+  /// Returns a debug map, with the database name once opened.
   Map toMap() {
     final map = <String, Object?>{};
     if (_db != null) {
